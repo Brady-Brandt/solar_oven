@@ -1,12 +1,13 @@
 #include "ui.h"
+#include "communication.h"
 #include "https.h"
-#include "debug.h"
 #include "font.h"
 #include "display.h"
 #include "pins.h"
 #include "state.h"
 #include "wifi.h"
 #include "touchscreen.h"
+#include "error_icon.h"
 #include <hardware/gpio.h>
 #include <hardware/rtc.h>
 #include <pico/time.h>
@@ -38,6 +39,9 @@ static int8_t  save_utc_offset = 0;
 #define HOME_TXT_X 430
 #define HOME_TXT_Y  30
 
+#define ERROR_ICON_X 225
+#define ERROR_ICON_Y TASKBAR_Y - ERROR_ICON_HEIGHT + 5
+
 static void home_cb(__unused ButtonPress press){
     ui_clear(NDSU_GREEN);
     program_state.prev_screen = program_state.screen;
@@ -47,6 +51,28 @@ static void home_cb(__unused ButtonPress press){
         save_data_to_flash();
     }
     ui_display_btns();
+}
+
+
+#define RST_FAULT_IDX    5
+static void reset_fault_cb(__unused ButtonPress press){
+    program_state.fault = 0;
+    //call to communications write
+    communication_write(UART_INFO_FAULT_RST);
+    
+    // clear the error icon
+    display_draw_box(ERROR_ICON_X, ERROR_ICON_Y,
+            ERROR_ICON_WIDTH, ERROR_ICON_HEIGHT, NDSU_GREEN);
+
+    BoundingBox rst_bb = boxes[RST_FAULT_IDX];
+    display_draw_box(rst_bb.x, rst_bb.y, rst_bb.w, rst_bb.h, NDSU_GREEN);
+    // clear the fault labels
+    for (int i = RST_FAULT_IDX + 1; i < bounding_len; i++) {
+        BoundingBox l = boxes[i];
+        display_draw_box(l.x, l.y - l.h, l.w, l.h + l.lower_bound, NDSU_GREEN);
+    }
+    bounding_len = 5;
+    btns_len--;
 }
 
 static void bounding_box_create_text(uint8_t idx, uint16_t x, uint16_t y, char* txt, FontSize font_size){
@@ -123,17 +149,24 @@ void ui_draw_diagnostics_screen() {
     static uint16_t prev_temp1 = -1;
     static uint16_t prev_temp2 = -1;
 
-    #define S1_IDX   3
-    #define S2_IDX   4
-    #define DHOME_IDX 5
+    #define S1_IDX           2
+    #define S2_IDX           3
+    #define DHOME_IDX        4
+    #define ROT_FAULT_IDX    6
+    #define TILT_FAULT_IDX   7
     uint8_t padding = 25;
 
     char s1_str[4],s2_str[4];
 
     // keep the temperature in celsius for now
     // probably best for diagnostics
+#if 0
     uint16_t temp1 = program_state.sensor1;
     uint16_t temp2 = program_state.sensor2;
+#else
+    uint16_t temp1 = program_state.sensor1 * 9/5 + 32;
+    uint16_t temp2 = program_state.sensor2 * 9/5 + 32;
+#endif
 
     num_to_string(temp1, s1_str);
     num_to_string(temp2, s2_str);
@@ -174,8 +207,29 @@ void ui_draw_diagnostics_screen() {
         display_draw_box(HOME_BB_X, HOME_BB_Y, HOME_BB_W, HOME_BB_H, NDSU_YELLOW);
         display_draw_text("Home", HOME_TXT_X, HOME_TXT_Y, 0, FONT_9PT);
         btn_create(DHOME_IDX, home_cb);
-
     }
+
+    if(is_new_fault()){
+        bounding_box_update(RST_FAULT_IDX, 250, 170, 140, 45, 0);
+        display_draw_box(250, 170, 140, 45, NDSU_YELLOW);
+        display_draw_text("Reset Fault", 260, 195, 0, FONT_9PT);
+        btn_create(RST_FAULT_IDX, reset_fault_cb);
+        bounding_len++;
+        bounding_box_create_text(ROT_FAULT_IDX, 20, 180, "Rotate Fault", FONT_12PT);
+        bounding_box_create_text(TILT_FAULT_IDX, 20, 220, "Tilt Fault", FONT_12PT);
+    }
+
+    const uint16_t RED_ERR = RGB565(255, 127, 255);
+    if(is_new_rot_fault()){
+        bounding_box_draw_text(ROT_FAULT_IDX, "Rotate Fault",RED_ERR , FONT_12PT);
+        awk_rot_fault();
+    }
+
+    if(is_new_tilt_fault()){
+        bounding_box_draw_text(TILT_FAULT_IDX, "Tilt Fault",RED_ERR , FONT_12PT);
+        awk_tilt_fault();
+    }
+
     prev_temp1 = temp1;
     prev_temp2 = temp2;
 }
@@ -376,12 +430,14 @@ static void start_stop_cb(__unused ButtonPress press){
         program_state.timer = (program_state.timer & (1 << 15)) | 60;
         gpio_put(PIN_TIMER_BUZZER, 0);
     } else if(time_is_paused()){
+        communication_write(UART_INFO_ENABLE);
         add_repeating_timer_ms(5000,adafruit_send_temperatue,
                 NULL, &ada_timer);
         time_unpause();
     } else{
         cancel_repeating_timer(&ada_timer);
         time_unpause();
+        communication_write(UART_INFO_DISABLE);
     }
 }
 
@@ -632,4 +688,10 @@ void ui_draw_settings_screen(){
     display_draw_box(HOME_BB_X, HOME_BB_Y, HOME_BB_W, HOME_BB_H, BTN_BG);
     display_draw_text("Home", HOME_TXT_X, HOME_TXT_Y, BTN_FG, FONT_9PT);
     btn_create(HOME_IDX, home_cb);
+}
+
+
+void ui_display_fault_image(){
+    display_draw_image(ERROR_ICON_DATA,ERROR_ICON_X,
+            ERROR_ICON_Y, ERROR_ICON_WIDTH, ERROR_ICON_HEIGHT);
 }

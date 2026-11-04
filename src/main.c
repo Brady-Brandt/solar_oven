@@ -16,6 +16,7 @@
 #include "pins.h"
 #include "touchscreen.h"
 #include "https.h"
+#include "communication.h"
 
 ProgramState program_state = {0};
 
@@ -31,8 +32,8 @@ int main() {
     rtc_init();
     debug_init();
     touchscreen_init();
-
     display_init();
+    communication_init();
 
     display_background_color(NDSU_GREEN);
     display_draw_text("Solar Oven", 100, 50, NDSU_YELLOW, FONT_24PT);
@@ -63,14 +64,32 @@ int main() {
 
     while (1){
         watchdog_update();
-        //debug_info("Monostable: %f°C\n", program_state.sensor1);
-        //debug_info("ADC: %f°C\n", program_state.sensor2);
 
         // settings screen doesn't need to be included here since its contents are static
         if(program_state.screen == HOME_SCREEN)
             ui_draw_timer_and_temp();
         else if (program_state.screen == DIAGNOSTICS_SCREEN)
             ui_draw_diagnostics_screen();
+
+        uint8_t c = communication_read();
+        switch (c) {
+            case UART_INFO_NULL:
+                break;
+            case UART_INFO_ROT_FAULT:
+                set_rot_fault();
+                ui_display_fault_image();
+                break;
+            case UART_INFO_TILT_FAULT:
+                set_tilt_fault();
+                ui_display_fault_image();
+                break;
+            case UART_INFO_STATUS:
+                debug_info("Status Received\n");
+                break;
+            default:
+                debug_err("Invalid UART CMD: %d\n", c);
+                break;
+        }
 
         ui_display_wifi_status();
         ui_display_time();

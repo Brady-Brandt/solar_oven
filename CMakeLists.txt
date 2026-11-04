@@ -30,6 +30,7 @@ add_executable(solar_oven
     src/adafruit.c
     src/https.c
     src/flash.c
+    src/communication.c
 )
 
 option(ENABLED_WIFI "Enable WIFI" 0)
@@ -67,11 +68,12 @@ endif()
 
 pico_generate_pio_header(solar_oven ${CMAKE_CURRENT_LIST_DIR}/src/pulsewidth.pio)
 target_include_directories(solar_oven PRIVATE fonts/)
+target_include_directories(solar_oven PRIVATE graphics/)
 target_include_directories(solar_oven PRIVATE ${CMAKE_CURRENT_LIST_DIR}/src/wconfig)
 
 pico_enable_stdio_usb(solar_oven 1)
 
-pico_enable_stdio_uart(solar_oven 1)
+pico_enable_stdio_uart(solar_oven 0)
 
 pico_add_extra_outputs(solar_oven)
 

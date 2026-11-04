@@ -17,6 +17,7 @@ typedef struct {
     volatile uint8_t time_synced;
     int8_t utc_offset;
     uint8_t is_celsius;
+    uint8_t fault;
 } ProgramState;
 
 #define HOME_SCREEN        0
@@ -32,6 +33,15 @@ extern ProgramState program_state;
 #define time_is_paused() (program_state.timer >> 15)
 #define time_unpause()   (program_state.timer ^= (1 << 15))
 #define time_is_up()    ((program_state.timer & TIMER_MASK) == 0)
+
+
+#define is_new_fault()        (((program_state.fault & 192) == 0) && (program_state.fault != 0))
+#define is_new_rot_fault()    (((program_state.fault & 64) == 0) && (program_state.fault & 1))
+#define set_rot_fault()       (program_state.fault |= 1)
+#define awk_rot_fault()       (program_state.fault |= 64)
+#define is_new_tilt_fault()   (((program_state.fault & 128) == 0) && (program_state.fault & 2))
+#define set_tilt_fault()      (program_state.fault |= 2)
+#define awk_tilt_fault()      (program_state.fault |= 128)
 
 
 /*

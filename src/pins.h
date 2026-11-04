@@ -1,5 +1,9 @@
 #pragma once
 
+// Communication Pins
+#define PIN_COMM_TX     16
+#define PIN_COMM_RX     17
+
 // LCD PINS 
 #define PIN_LCD_CLK      2
 #define PIN_LCD_DIN      3

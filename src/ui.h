@@ -101,3 +101,12 @@ void ui_check_btns();
  * @brief Draws the settings screen
  */
 void ui_draw_settings_screen();
+
+/**
+ * @brief Draws hazard image
+ *
+ * When a fault occurs draws an error image
+ * at the bottom of the screen
+ *
+ */
+void ui_display_fault_image();
