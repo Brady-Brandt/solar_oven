@@ -110,7 +110,8 @@ void display_init(){
     write_byte(0x96);
 
     send_cmd(DISPLAY_MADCTL);
-    write_byte((1<<3)|(1<<5));
+    //0xE8
+    write_byte(0xE8);
 
     // not defined in the data sheet
     // using a lot of the initialization code provided by the manufacturer
