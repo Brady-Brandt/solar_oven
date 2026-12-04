@@ -430,6 +430,7 @@ static void start_stop_cb(__unused ButtonPress press){
         program_state.timer = (program_state.timer & (1 << 15)) | 60;
         gpio_put(PIN_TIMER_BUZZER, 0);
     } else if(time_is_paused()){
+        if(program_state.fault != 0) return;
         communication_write(UART_INFO_ENABLE);
         add_repeating_timer_ms(5000,adafruit_send_temperatue,
                 NULL, &ada_timer);
@@ -692,6 +693,11 @@ void ui_draw_settings_screen(){
 
 
 void ui_display_fault_image(){
+    // disable timer if the fault occurs
+    if(!time_is_paused()){
+        time_unpause();
+        cancel_repeating_timer(&ada_timer);
+    }
     display_draw_image(ERROR_ICON_DATA,ERROR_ICON_X,
             ERROR_ICON_Y, ERROR_ICON_WIDTH, ERROR_ICON_HEIGHT);
 }
