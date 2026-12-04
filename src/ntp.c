@@ -142,8 +142,8 @@ static bool ntp_init() {
 }
 
 void sync_rtc() {
+    if(program_state.time_synced == TIME_SYNC_IN_PROGESS || !ntp_init()) return;
     program_state.time_synced = TIME_SYNC_IN_PROGESS;
-    if(!ntp_init()) return;
     async_context_add_at_time_worker_in_ms(cyw43_arch_async_context(),  &state.request_worker, 0);
 }
 #else
