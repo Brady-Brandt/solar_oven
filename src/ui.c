@@ -248,6 +248,7 @@ void ui_display_time(){
     if(prev_min == t.min && prev_utc == program_state.utc_offset) return;
     prev_min = t.min;
     prev_utc = program_state.utc_offset;
+    
 
     display_draw_box(TIME_X, TIME_Y - TIME_H, 90, TIME_H + 5, NDSU_GREEN);
 
@@ -276,8 +277,10 @@ void ui_display_time(){
     }else if(program_state.time_synced == 0) {
         char txt[9] = "Time Err";
         display_draw_text(txt, TIME_X, TIME_Y, RGB565(255,0,0), FONT_9PT);
+    } else{
+        char txt[9] = "Syncing ";
+        display_draw_text(txt, TIME_X, TIME_Y, RGB565(255,0,0), FONT_9PT);
     }
-
 }
 
 
@@ -462,18 +465,21 @@ void ui_check_btns(){
     for(int i = 0; i < btns_len; i++){
         // if one of the callbacks trigger a ui clear
         // need to reset checks
-        if(clear_ui){
-            clear_ui = false;
-            break;
-        }
+        
+        if(clear_ui)
+            goto clear_buttons;
+
         BoundingBox b = boxes[buttons[i].bnd_idx];
 
         Button *btn = &buttons[i];
 
-        if(press && x >= b.x && x <= b.x + b.w && y >= b.y && y <= b.y + b.h){
+
+        if (press && x >= b.x && x <= b.x + b.w &&
+                y >= b.y && y <= b.y + b.h) {
+
             btn->last_seen = now;
-            if (!btn->is_pressed && now - btn->last_clicked > 200) {
-                // first press
+
+            if (!btn->is_pressed) {
                 btn->is_pressed = true;
                 btn->press_start = now;
                 btn->last_clicked = now;
@@ -484,10 +490,9 @@ void ui_check_btns(){
                 uint32_t held = now - btn->press_start;
                 uint32_t since_last = now - btn->last_clicked;
 
-                uint32_t interval = 200;
-
-                if (since_last > interval) {
+                if (since_last > 200) {
                     btn->last_clicked = now;
+
                     if (held > 3000) {
                         btn->callback(LONG_PRESS);
                     }
@@ -497,10 +502,15 @@ void ui_check_btns(){
                 }
             }
         }
-        else if(btn->is_pressed && now - btn->last_seen > 40){
+        else if (btn->is_pressed && now - btn->last_seen > 40) {
             btn->is_pressed = false;
         }
     }
+    if(!clear_ui) return;
+clear_buttons:
+    for(int i = 0; i < btns_len; i++)
+        buttons[i].is_pressed = false;
+    clear_ui = false;
 }
 
 #define BTN_BG NDSU_YELLOW

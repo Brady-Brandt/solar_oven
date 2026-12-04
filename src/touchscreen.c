@@ -81,9 +81,21 @@ bool touchscreen_get_point(uint16_t* x, uint16_t* y){
         uint8_t buff[4];
         read(FT_TP1_REG,buff,4);
 
-        // seems to default to portrait mode. I need landscape rotated 180 degrees
-        *x = DISPLAY_WIDTH - (((0xF & buff[2]) << 8) | buff[3]);
-        *y = (((0xF & buff[0]) << 8) | buff[1]);
+         uint8_t event = (buff[0] >> 6) & 0x03;
+
+         // Ignore lift-up and reserved events.
+         if (event == 1 || event == 3)
+             return false;
+
+         uint16_t raw_x = ((buff[2] & 0x0F) << 8) | buff[3];
+         uint16_t raw_y = ((buff[0] & 0x0F) << 8) | buff[1];
+
+         if (raw_x >= DISPLAY_WIDTH)
+             return false;
+
+         *x = DISPLAY_WIDTH - raw_x;
+         *y = raw_y;
+
         return true;
     }
     *x = 0;
