@@ -45,6 +45,10 @@ int main() {
             debug_err("Failed to Connect to Wifi\n");
         }
     }
+    // init buzzer timer
+    gpio_init(PIN_TIMER_BUZZER);
+    gpio_set_dir(PIN_TIMER_BUZZER, GPIO_OUT);
+    gpio_put(PIN_TIMER_BUZZER, 0);
     get_data_from_flash();
     sensors_init();
     display_draw_text("WIFI: ", 5, TASKBAR_Y, NDSU_YELLOW, FONT_9PT);
@@ -54,16 +58,11 @@ int main() {
     program_state.sensor1 = 0;
     program_state.sensor2 = 50;
 
-    // init buzzer timer
-    gpio_init(PIN_TIMER_BUZZER);
-    gpio_set_dir(PIN_TIMER_BUZZER, GPIO_OUT);
-    gpio_put(PIN_TIMER_BUZZER, 0);
-
     ui_display_btns();
     program_state.temperature = 68;
-
     while (1){
         watchdog_update();
+        monitor_pio();
 
         // settings screen doesn't need to be included here since its contents are static
         if(program_state.screen == HOME_SCREEN)

@@ -40,7 +40,10 @@ static uint32_t next_time = 0;
 #define R0    100000.0f
 #define RESISTANCE_TO_TEMP(resistance) (298*BETA) / (298*logf(resistance/R0) + BETA) - 273
 
+volatile uint32_t last_interrupt_time = 0;
+
 static void pio0_irq0_handler() {
+    last_interrupt_time = time_us_32();
     while (!pio_sm_is_rx_fifo_empty(pio0, sm)) {
         uint32_t raw = pio_sm_get(pio0, sm);
         uint32_t high_time = UINT32_MAX - raw;
@@ -48,8 +51,6 @@ static void pio0_irq0_handler() {
         float seconds = (high_time * 2) / 125000000.0f;
         float resistance = (seconds / CAPACITANCE);
         program_state.sensor1 = RESISTANCE_TO_TEMP(resistance);
-
-
     } 
     pio_interrupt_clear(pio0, 0);
 }
@@ -76,9 +77,10 @@ read_adc:
     PICO_DEFAULT_TIMER_INSTANCE()->alarm[2] = next_time;
 }
 
+//const PIO pio = pio0;
+
 void sensors_init(){
     PIO pio = pio0;
-
     uint offset = pio_add_program(pio, &pulsewidth_program);
 
     pio_sm_config c = pulsewidth_program_get_default_config(offset);
@@ -119,4 +121,21 @@ void sensors_init(){
 
     debug_info("Clock Speed: %d Hz\n", clock_get_hz(clk_sys));
     debug_info("PIO ENABLED\n");
+}
+
+
+// used to monitor the pio state machine
+// if the resistor gets unplugged the state machine will hang
+// this function acts as a watchdog and will reset the sm
+// if this is detected
+void monitor_pio(){
+    uint32_t current = time_us_32();
+    // use a very conservative 100 ms
+    if(current - last_interrupt_time > 100000){
+        pio_sm_set_enabled(pio0, sm, false);
+        pio_sm_clear_fifos(pio0, sm);
+        pio_sm_restart(pio0, sm);
+        last_interrupt_time = current;
+        pio_sm_set_enabled(pio0, sm, true);
+    }
 }
