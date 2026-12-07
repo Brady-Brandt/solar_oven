@@ -40,6 +40,13 @@ static uint32_t next_time = 0;
 #define R0    100000.0f
 #define RESISTANCE_TO_TEMP(resistance) (298*BETA) / (298*logf(resistance/R0) + BETA) - 273
 
+#define FILTER_SIZE 16
+
+volatile static uint32_t adc_samples[FILTER_SIZE];
+volatile static uint32_t pio_samples[FILTER_SIZE];
+static uint8_t  adc_sample_index = 0;
+static uint8_t  pio_sample_index = 0;
+
 volatile uint32_t last_interrupt_time = 0;
 
 static void pio0_irq0_handler() {
@@ -47,11 +54,9 @@ static void pio0_irq0_handler() {
     while (!pio_sm_is_rx_fifo_empty(pio0, sm)) {
         uint32_t raw = pio_sm_get(pio0, sm);
         uint32_t high_time = UINT32_MAX - raw;
-
-        float seconds = (high_time * 2) / 125000000.0f;
-        float resistance = (seconds / CAPACITANCE);
-        program_state.sensor1 = RESISTANCE_TO_TEMP(resistance);
-    } 
+        pio_samples[pio_sample_index++] = high_time;
+        pio_sample_index %= FILTER_SIZE;
+    }
     pio_interrupt_clear(pio0, 0);
 }
 
@@ -71,8 +76,9 @@ static void adc_irq_handler(){
     }
 read_adc:
     adc_select_input(2);
-    float resistance = ADC_TO_RESISTANCE(((float)adc_read()));
-    program_state.sensor2 = RESISTANCE_TO_TEMP(resistance);
+    adc_samples[adc_sample_index++] = adc_read();
+    adc_sample_index %= FILTER_SIZE;
+    
     next_time = PICO_DEFAULT_TIMER_INSTANCE()->timelr + TIMER_PERIOD_US;
     PICO_DEFAULT_TIMER_INSTANCE()->alarm[2] = next_time;
 }
@@ -138,4 +144,25 @@ void monitor_pio(){
         last_interrupt_time = current;
         pio_sm_set_enabled(pio0, sm, true);
     }
+}
+
+
+void sensors_compute_temperature(){
+    // need 64 bits or else overflow
+    uint64_t pio_avg = 0;
+    uint32_t adc_avg = 0;
+    for(int i = 0; i < FILTER_SIZE; i++){
+        pio_avg += pio_samples[i];
+        adc_avg += adc_samples[i];
+    }
+    float seconds = ((float)(pio_avg / FILTER_SIZE) * 2) / 125000000.0f;
+    float pio_resistance = (seconds / CAPACITANCE);
+    program_state.sensor1 = RESISTANCE_TO_TEMP(pio_resistance);
+
+    float adc_resistance = ADC_TO_RESISTANCE(((float)adc_avg / FILTER_SIZE));
+    program_state.sensor2 = RESISTANCE_TO_TEMP(adc_resistance);
+
+    float ftemp = (program_state.sensor1 + program_state.sensor2) / 2.0f;
+    //data sent to adafruit will always be in fahrenheit
+    program_state.temperature = (uint16_t)roundf(ftemp * 1.8f + 32.0f);
 }

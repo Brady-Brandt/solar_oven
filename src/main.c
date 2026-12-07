@@ -38,6 +38,8 @@ int main() {
     display_background_color(NDSU_GREEN);
     display_draw_text("Solar Oven", 100, 50, NDSU_YELLOW, FONT_24PT);
 
+
+    sensors_init();
     if(wifi_init() == PICO_ERROR_NONE){
         if(wifi_connect(SSID, PASSWD) == PICO_ERROR_NONE){
             debug_info("Connected to Wifi\n");
@@ -50,7 +52,6 @@ int main() {
     gpio_set_dir(PIN_TIMER_BUZZER, GPIO_OUT);
     gpio_put(PIN_TIMER_BUZZER, 0);
     get_data_from_flash();
-    sensors_init();
     display_draw_text("WIFI: ", 5, TASKBAR_Y, NDSU_YELLOW, FONT_9PT);
     sync_rtc();
     watchdog_enable(3000, true);
@@ -63,6 +64,7 @@ int main() {
     while (1){
         watchdog_update();
         monitor_pio();
+        sensors_compute_temperature();
 
         // settings screen doesn't need to be included here since its contents are static
         if(program_state.screen == HOME_SCREEN)

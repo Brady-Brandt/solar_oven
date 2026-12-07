@@ -164,8 +164,8 @@ void ui_draw_diagnostics_screen() {
     uint16_t temp1 = program_state.sensor1;
     uint16_t temp2 = program_state.sensor2;
 #else
-    uint16_t temp1 = program_state.sensor1 * 9/5 + 32;
-    uint16_t temp2 = program_state.sensor2 * 9/5 + 32;
+    uint16_t temp1 = program_state.sensor1 * 9/5.0f + 32;
+    uint16_t temp2 = program_state.sensor2 * 9/5.0f + 32;
 #endif
 
     num_to_string(temp1, s1_str);
@@ -240,14 +240,17 @@ void ui_draw_diagnostics_screen() {
 
 void ui_display_time(){
     static uint8_t prev_min = 255;
-    static int8_t prev_utc = 127;
+    static int8_t  prev_utc = 127;
+    static uint8_t prev_state = 0;
 
     datetime_t t;
     rtc_get_datetime(&t);
 
-    if(prev_min == t.min && prev_utc == program_state.utc_offset) return;
+    if(prev_min == t.min && prev_utc == program_state.utc_offset &&
+            prev_state == program_state.time_synced) return;
     prev_min = t.min;
     prev_utc = program_state.utc_offset;
+    prev_state = program_state.time_synced;
     
 
     display_draw_box(TIME_X, TIME_Y - TIME_H, 90, TIME_H + 5, NDSU_GREEN);
@@ -330,8 +333,6 @@ void ui_draw_timer_and_temp() {
     static uint16_t prev_timer = 0;
 
     float ftemp = (program_state.sensor1 + program_state.sensor2) / 2.0f;
-    //data sent to adafruit will always be in fahrenheit
-    program_state.temperature = (uint16_t)roundf(ftemp * 1.8f + 32.0f);
     uint16_t temp = (program_state.is_celsius) ? (uint16_t)roundf(ftemp) : program_state.temperature;
     char temp_str[4];
     num_to_string(temp, temp_str);

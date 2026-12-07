@@ -8,8 +8,8 @@
 
 typedef struct {
     uint16_t temperature;
-    volatile float sensor1;
-    volatile float sensor2;
+    float sensor1;
+    float sensor2;
     volatile uint16_t timer;
     WifiStatus wifi_status;
     uint8_t screen;
