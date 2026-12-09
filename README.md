@@ -100,6 +100,11 @@ The microcontroller we will be using is a Raspberry Pi Pico W. I will be using i
   - [x] Send Data to Adafruit (HTTP)
   - [ ] ~Fetch Weather (OpenWeatherMap HTTPS)~
 
+# Circuit Schematic
+![Full circuit Schematic](images/circuit_diagram.png)
+
+## Touch Screen Used
+- 4.0 Capacitive Touchscreen SPI Module ST7796 with FT6336U Touchscreen IC
 
 # Build Instructions (May not be complete)
 ## Clone the Raspberry Pi SDK
