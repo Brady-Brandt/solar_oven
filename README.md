@@ -3,8 +3,7 @@ This is part of the design and implementation for a solar oven for senior design
 I am in charge of sensing temperature and creating the UI.
 
 # Software
-The microcontroller we will be using is a Raspberry Pi Pico W. I will be using it to read and store temperature, get and send data to a touchscreen, and log the sensor data to AdaFruit IO. 
-I also plan on using an API to get the weather to give you an idea on how well the oven may perform under certain weather conditions.
+The microcontroller we will be using is a Raspberry Pi Pico W. I will be using it to read and store temperature, get and send data to a touchscreen, and log the sensor data to AdaFruit IO.
 
 
 # Project Structure and Code Overview
@@ -58,10 +57,11 @@ I also plan on using an API to get the weather to give you an idea on how well t
           - Modified some of the code from the [pico examples repo](https://github.com/raspberrypi/pico-examples/blob/master/pico_w/wifi/http_client/example_http_client_util.c)
      - `src/touchscreen.c`
           - Sets up the touchscreen driver
-          - Code was converted from [Python to C](https://www.bisonacademy.com/ECE476/Code/28%20gt911.txt)
-      - `src/flash.c`
+     - `src/flash.c`
           - Reads and writes UTC offset and temperature units to the flash
           - Allows the program to remember the user's preference when powered down
+     - `src/communication.c`
+          - Handles UART communications with the motor controller board
 
 # Feature Outline
 - [ ] Temperature Sensing
