@@ -431,7 +431,7 @@ repeating_timer_t ada_timer;
 static void start_stop_cb(__unused ButtonPress press){
     // stop the beeper and put 1 minute back on the timer (basically reset)
     if(time_is_up()){
-        program_state.timer = (program_state.timer & (1 << 15)) | 60;
+        program_state.timer = (1 << 15) | 60;
         gpio_put(PIN_TIMER_BUZZER, 0);
     } else if(time_is_paused()){
         if(program_state.fault != 0) return;
